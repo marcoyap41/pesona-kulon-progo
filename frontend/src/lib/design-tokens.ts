@@ -99,9 +99,16 @@ export const designTokens = {
   },
 } as const;
 
+export const fontTokens = {
+  sans: "var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif",
+  headline: "var(--font-magic-retro), cursive, sans-serif",
+  display: "var(--font-magic-retro), cursive, sans-serif",
+} as const;
+
 export const themeColors = designTokens.theme;
 
 export type DesignTokens = typeof designTokens;
+export type FontTokens = typeof fontTokens;
 export type ThemeColors = typeof themeColors;
 export type PrimaryShade = keyof ThemeColors["primary"];
 export type SecondaryShade = keyof ThemeColors["secondary"];

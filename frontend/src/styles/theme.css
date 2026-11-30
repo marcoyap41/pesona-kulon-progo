@@ -170,12 +170,25 @@
   --color-success-foreground: var(--color-neutral-100);
 }
 
+/*
+ * Typography Tokens (inline so Next.js CSS variables on <html> resolve directly)
+ * - font-sans     : Plus Jakarta Sans (primary body font)
+ * - font-headline : Magic Retro (headline / display font)
+ * - font-display  : alias for Magic Retro
+ */
+@theme inline {
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-magic-retro), cursive, sans-serif;
+  --font-display: var(--font-magic-retro), cursive, sans-serif;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
   }
 
   body {
+    @apply font-sans;
     background-color: var(--color-background);
     color: var(--color-foreground);
     -webkit-font-smoothing: antialiased;

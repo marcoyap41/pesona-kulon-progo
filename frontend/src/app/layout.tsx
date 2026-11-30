@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { magicRetro, plusJakartaSans } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,8 +9,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id">
-      <body>{children}</body>
+    <html
+      lang="id"
+      className={`${plusJakartaSans.variable} ${magicRetro.variable}`}
+    >
+      <body className="font-sans">{children}</body>
     </html>
   );
 }
