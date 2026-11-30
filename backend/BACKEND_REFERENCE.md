@@ -1356,10 +1356,31 @@ SEED_SUPERADMIN_PASSWORD="ChangeMe123!"
 
 ## 8. Prompt Starter untuk AI Agent (Copy-Paste saat Mulai Sesi)
 
+### 8.1 Aturan Wajib Log Keputusan & Implementasi (`backend/AGENT_DECISIONS.md`)
+
+Semua AI Agent (Fase 0, Track A, maupun Track B) **wajib mendokumentasikan setiap keputusan teknis dan hasil implementasi** ke **satu file Markdown tunggal**: `backend/AGENT_DECISIONS.md` (buat file ini jika belum ada, dan **selalu append entri baru** tanpa menghapus/menimpa catatan agent lain).
+
+Setiap selesai mengerjakan satu fitur/modul atau mengambil keputusan teknis (mis. penyesuaian DTO, nama library, konfigurasi guard/middleware, edge case, atau perubahan env), agent **wajib** menambahkan entri dengan format berikut:
+
+```markdown
+## [YYYY-MM-DD HH:mm] [Track A / Track B / Fase 0] — <Judul Singkat Fitur/Keputusan>
+
+- **Modul / File Terkait:** `src/modules/...`, `prisma/...`
+- **Keputusan yang Diambil & Alasan:** (jelaskan pilihan teknis, asumsi, atau trade-off yang diambil)
+- **Ringkasan Implementasi:** (endpoint, DTO, service, guard, atau utilitas yang dibuat/diubah)
+- **Dampak ke Track Lain / Frontend:** (mis. perubahan kontrak response, env var baru, atau dependency yang diekspor — tulis `Tidak ada` jika nihil)
+- **Verifikasi:** (hasil `typecheck`, `lint`, migrasi, atau pengujian endpoint)
+```
+
+### 8.2 Prompt Starter
+
 Saat salah satu developer memulai sesi dengan AI Agent di `backend/`:
 
+- **Untuk Agent Fase 0 (Fondasi Bersama):**
+  > *"Baca `backend/BACKEND_REFERENCE.md` secara menyeluruh (serta `backend/AGENT_DECISIONS.md` jika sudah ada). Kamu bertugas menyiapkan **Fase 0 (Fondasi Bersama)**: setup NestJS, `prisma/schema.prisma`, migrasi awal + `seed.ts`, `PrismaModule`, `common/` (envelope, error filter, pagination, guards, decorators, `BigInt` serializer), `MailModule`, `StorageModule`, dan `AuditModule`. Setiap keputusan teknis dan hasil implementasi yang kamu buat **wajib didokumentasikan secara append-only ke satu file tunggal `backend/AGENT_DECISIONS.md`** sesuai format pada Bab 8.1."*
+
 - **Untuk Agent Track A:**
-  > *"Baca `backend/BACKEND_REFERENCE.md` secara menyeluruh. Kamu bertugas pada **Track A** (`auth` 2-step email OTP, `users`, `audit`, `gallery` + `storage`, `statistics`, `dashboard`). Jangan ubah file modul milik Track B atau `prisma/schema.prisma` tanpa instruksi eksplisit. Patuhi seluruh aturan `BigInt`, `metadata` statistik, validasi upload `5 MB`, dan format response envelope."*
+  > *"Baca `backend/BACKEND_REFERENCE.md` dan `backend/AGENT_DECISIONS.md` (jika sudah ada) secara menyeluruh. Kamu bertugas pada **Track A** (`auth` 2-step email OTP, `users`, `audit`, `gallery` + `storage`, `statistics`, `dashboard`). Jangan ubah file modul milik Track B atau `prisma/schema.prisma` tanpa instruksi eksplisit. Patuhi seluruh aturan `BigInt`, `metadata` statistik, validasi upload `5 MB`, dan format response envelope. **Wajib:** setiap keputusan teknis yang kamu ambil dan setiap fitur/perubahan yang kamu implementasikan harus didokumentasikan secara append-only ke satu file Markdown tunggal `backend/AGENT_DECISIONS.md` sesuai format pada Bab 8.1 (jangan menimpa catatan Track lain)."*
 
 - **Untuk Agent Track B:**
-  > *"Baca `backend/BACKEND_REFERENCE.md` secara menyeluruh. Kamu bertugas pada **Track B** (`facilities`, `destinations` termasuk `/public/destinations/:slug` sesuai SRS M3, `tour-packages`, `tourism-villages`, dan aggregator `public` `/home`, `/search`, `/seo/sitemap`). Jangan ubah file modul milik Track A atau `prisma/schema.prisma` tanpa instruksi eksplisit. Pastikan tidak ada data fiktif dan field kosong dikembalikan sebagai `null`."*
+  > *"Baca `backend/BACKEND_REFERENCE.md` dan `backend/AGENT_DECISIONS.md` (jika sudah ada) secara menyeluruh. Kamu bertugas pada **Track B** (`facilities`, `destinations` termasuk `/public/destinations/:slug` sesuai SRS M3, `tour-packages`, `tourism-villages`, dan aggregator `public` `/home`, `/search`, `/seo/sitemap`). Jangan ubah file modul milik Track A atau `prisma/schema.prisma` tanpa instruksi eksplisit. Pastikan tidak ada data fiktif dan field kosong dikembalikan sebagai `null`. **Wajib:** setiap keputusan teknis yang kamu ambil dan setiap fitur/perubahan yang kamu implementasikan harus didokumentasikan secara append-only ke satu file Markdown tunggal `backend/AGENT_DECISIONS.md` sesuai format pada Bab 8.1 (jangan menimpa catatan Track lain)."*
