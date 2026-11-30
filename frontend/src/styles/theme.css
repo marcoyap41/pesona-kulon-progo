@@ -1,0 +1,184 @@
+/*
+ * Pesona Kulon Progo — Design System Tokens (Tailwind CSS v4)
+ *
+ * Primitive palette tokens generate utility classes automatically:
+ *   bg-primary-500, text-secondary-700, border-neutral-300,
+ *   bg-tertiary-100, text-quaternary-600, bg-quinary-200,
+ *   bg-status-red-300, bg-status-red-block100, text-status-green-500, etc.
+ *
+ * Semantic tokens provide purpose-driven aliases:
+ *   bg-background, text-foreground, border-border,
+ *   bg-primary, text-primary-foreground, bg-danger, bg-warning, bg-success, etc.
+ */
+
+@theme {
+  /* Reset Tailwind's default neutral scale so only the 100–1000 design scale is active */
+  --color-neutral-*: initial;
+
+  /* ==========================================================================
+   * Brand & Palette Primitives
+   * ========================================================================== */
+
+  /* Primary */
+  --color-primary-100: #fee1d8;
+  --color-primary-200: #fdc2ad;
+  --color-primary-300: #fba383;
+  --color-primary-400: #fa855a;
+  --color-primary-500: #f96934;
+  --color-primary-600: #f84d0e;
+  --color-primary-700: #d83f07;
+  --color-primary-800: #b13405;
+  --color-primary-900: #8b2904;
+  --color-primary-1000: #651d03;
+
+  /* Secondary */
+  --color-secondary-100: #ace4fe;
+  --color-secondary-200: #82d6fe;
+  --color-secondary-300: #58c8fd;
+  --color-secondary-400: #2fbafd;
+  --color-secondary-500: #05adfc;
+  --color-secondary-600: #0291d5;
+  --color-secondary-700: #0275ab;
+  --color-secondary-800: #015882;
+  --color-secondary-900: #013c58;
+  --color-secondary-1000: #012738;
+
+  /* Neutral */
+  --color-neutral-100: #ffffff;
+  --color-neutral-200: #e8e8e8;
+  --color-neutral-300: #d2d2d2;
+  --color-neutral-400: #bbbbbb;
+  --color-neutral-500: #a4a4a4;
+  --color-neutral-600: #8e8e8e;
+  --color-neutral-700: #777777;
+  --color-neutral-800: #606060;
+  --color-neutral-900: #4a4a4a;
+  --color-neutral-1000: #333333;
+
+  /* Tertiary */
+  --color-tertiary-100: #d8f0f8;
+  --color-tertiary-200: #b0e2ec;
+  --color-tertiary-300: #89d3e3;
+  --color-tertiary-400: #62c4da;
+  --color-tertiary-500: #45b9d3;
+  --color-tertiary-600: #2ea9c5;
+  --color-tertiary-700: #2790a8;
+  --color-tertiary-800: #21778a;
+  --color-tertiary-900: #1a5e6d;
+  --color-tertiary-1000: #13444f;
+
+  /* Quaternary */
+  --color-quaternary-100: #fdefd3;
+  --color-quaternary-200: #fbdea7;
+  --color-quaternary-300: #face7a;
+  --color-quaternary-400: #f1bd4e;
+  --color-quaternary-500: #f7b02a;
+  --color-quaternary-600: #f1a10a;
+  --color-quaternary-700: #cd8908;
+  --color-quaternary-800: #a97107;
+  --color-quaternary-900: #855905;
+  --color-quaternary-1000: #614104;
+
+  /* Quinary */
+  --color-quinary-100: #f6ffea;
+  --color-quinary-200: #d5ff9d;
+  --color-quinary-300: #b4ff50;
+  --color-quinary-400: #93ff02;
+  --color-quinary-500: #87b400;
+
+  /* Status — Red */
+  --color-status-red-100: #febcc2;
+  --color-status-red-200: #fc7a85;
+  --color-status-red-300: #fb3748;
+  --color-status-red-400: #e70518;
+  --color-status-red-500: #a30311;
+  --color-status-red-block100: #fb3748;
+  --color-status-red-block200: #d00416;
+
+  /* Status — Yellow */
+  --color-status-yellow-100: #ffeda1;
+  --color-status-yellow-200: #ffdb43;
+  --color-status-yellow-300: #ffd008;
+  --color-status-yellow-400: #cba400;
+  --color-status-yellow-500: #907500;
+  --color-status-yellow-block100: #ffdb43;
+  --color-status-yellow-block200: #dfb400;
+
+  /* Status — Green */
+  --color-status-green-100: #adf2cd;
+  --color-status-green-200: #5be59b;
+  --color-status-green-300: #1fc16b;
+  --color-status-green-400: #189653;
+  --color-status-green-500: #116b3c;
+  --color-status-green-block100: #84ebb4;
+  --color-status-green-block200: #1fc16b;
+
+  /* ==========================================================================
+   * Semantic Tokens
+   * ========================================================================== */
+
+  /* Surfaces & Text */
+  --color-background: var(--color-neutral-100);
+  --color-surface: var(--color-neutral-100);
+  --color-surface-muted: var(--color-neutral-200);
+  --color-foreground: var(--color-neutral-1000);
+  --color-foreground-muted: var(--color-neutral-700);
+  --color-foreground-subtle: var(--color-neutral-600);
+
+  /* Borders & Focus Rings */
+  --color-border: var(--color-neutral-300);
+  --color-border-subtle: var(--color-neutral-200);
+  --color-ring: var(--color-primary-500);
+  --color-ring-offset: var(--color-neutral-100);
+
+  /* Brand Shortcuts */
+  --color-primary: var(--color-primary-500);
+  --color-primary-hover: var(--color-primary-600);
+  --color-primary-active: var(--color-primary-700);
+  --color-primary-foreground: var(--color-neutral-100);
+
+  --color-secondary: var(--color-secondary-500);
+  --color-secondary-hover: var(--color-secondary-600);
+  --color-secondary-active: var(--color-secondary-700);
+  --color-secondary-foreground: var(--color-neutral-100);
+
+  --color-tertiary: var(--color-tertiary-500);
+  --color-tertiary-hover: var(--color-tertiary-600);
+  --color-tertiary-foreground: var(--color-neutral-100);
+
+  --color-quaternary: var(--color-quaternary-500);
+  --color-quaternary-hover: var(--color-quaternary-600);
+  --color-quaternary-foreground: var(--color-neutral-1000);
+
+  --color-quinary: var(--color-quinary-500);
+  --color-quinary-foreground: var(--color-neutral-1000);
+
+  /* Status Shortcuts */
+  --color-danger: var(--color-status-red-300);
+  --color-danger-hover: var(--color-status-red-400);
+  --color-danger-subtle: var(--color-status-red-100);
+  --color-danger-foreground: var(--color-neutral-100);
+
+  --color-warning: var(--color-status-yellow-300);
+  --color-warning-hover: var(--color-status-yellow-400);
+  --color-warning-subtle: var(--color-status-yellow-100);
+  --color-warning-foreground: var(--color-neutral-1000);
+
+  --color-success: var(--color-status-green-300);
+  --color-success-hover: var(--color-status-green-400);
+  --color-success-subtle: var(--color-status-green-100);
+  --color-success-foreground: var(--color-neutral-100);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
