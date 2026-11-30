@@ -7,7 +7,7 @@ import fotoPerbukitan from "@/assets/tentang-perbukitan.webp";
 import fotoWaduk from "@/assets/tentang-waduk.webp";
 
 const spinStar =
-  "absolute w-[91px] animate-[spin_2s_linear_infinite_alternate] motion-reduce:animate-none";
+  "absolute animate-[spin_2s_linear_infinite_alternate] motion-reduce:animate-none";
 
 export function TentangKulonProgo() {
   return (
@@ -18,20 +18,23 @@ export function TentangKulonProgo() {
       {/* Ornamen dekoratif diposisikan relatif ke frame desain 1440px */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 mx-auto hidden max-w-[1440px] lg:block"
+        className="pointer-events-none absolute inset-0 mx-auto max-w-[1440px]"
       >
         <Image
           src={floralCream}
           alt=""
-          className="absolute top-[301px] left-[-179px] w-[574px] -scale-x-100 rotate-[153deg]"
+          className="absolute top-[301px] left-[-179px] hidden w-[574px] -scale-x-100 rotate-[153deg] lg:block"
         />
         <Image
           src={floralCream}
           alt=""
-          className="absolute top-[452px] right-[-258px] w-[647px] -scale-x-100 rotate-[137deg]"
+          className="absolute top-[452px] right-[-258px] hidden w-[647px] -scale-x-100 rotate-[137deg] lg:block"
         />
-        <Image src={starBlockBlue} alt="" className={`${spinStar} top-[756px] left-[415px]`} />
-        <Image src={starBlockBlue} alt="" className={`${spinStar} top-[52px] right-[168px]`} />
+        <Image
+          src={starBlockBlue}
+          alt=""
+          className={`${spinStar} top-4 right-4 w-14 lg:top-[52px] lg:right-[168px] lg:w-[91px]`}
+        />
       </div>
 
       <Container
@@ -66,6 +69,13 @@ export function TentangKulonProgo() {
               className="object-cover"
             />
           </div>
+          {/* Setelah foto agar bintang berada di depan foto bawah */}
+          <Image
+            src={starBlockBlue}
+            alt=""
+            aria-hidden
+            className={`${spinStar} top-[97.09%] left-[48.73%] w-[12.83%]`}
+          />
         </div>
 
         <div className="max-w-[569px]">
