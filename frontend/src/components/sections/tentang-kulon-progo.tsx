@@ -7,7 +7,7 @@ import fotoPerbukitan from "@/assets/tentang-perbukitan.webp";
 import fotoWaduk from "@/assets/tentang-waduk.webp";
 
 const spinStar =
-  "absolute w-[91px] opacity-80 animate-[spin_2s_linear_infinite_alternate] motion-reduce:animate-none";
+  "absolute w-[91px] animate-[spin_2s_linear_infinite_alternate] motion-reduce:animate-none";
 
 export function TentangKulonProgo() {
   return (
@@ -39,7 +39,7 @@ export function TentangKulonProgo() {
         className="relative grid items-start gap-12 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[673fr_703fr] xl:gap-0"
       >
         <div className="relative order-last aspect-[709/584] w-full lg:order-first lg:mt-[57px] xl:ml-[5.65%] xl:w-[105.35%]">
-          <div className="absolute top-0 left-0 h-[37.5%] w-[46.26%] blur-[4px]">
+          <div className="absolute top-0 left-0 h-[37.5%] w-[46.26%] blur-[2px]">
             <Image
               src={fotoPantai}
               alt="Pantai berbatu Kulon Progo saat matahari terbenam"
@@ -48,7 +48,7 @@ export function TentangKulonProgo() {
               className="rounded-[20px] object-cover"
             />
           </div>
-          <div className="absolute top-[61.82%] left-[52.89%] h-[38.18%] w-[47.11%] blur-[4px]">
+          <div className="absolute top-[61.82%] left-[52.89%] h-[38.18%] w-[47.11%] blur-[2px]">
             <Image
               src={fotoPerbukitan}
               alt="Perbukitan Kulon Progo berselimut kabut pagi"
@@ -57,7 +57,7 @@ export function TentangKulonProgo() {
               className="rounded-[20px] object-cover"
             />
           </div>
-          <div className="absolute top-[20.55%] left-[7.05%] h-[60.45%] w-[74.75%] overflow-hidden rounded-[20px] border border-neutral-100 blur-[2.5px]">
+          <div className="absolute top-[20.55%] left-[7.05%] h-[60.45%] w-[74.75%] overflow-hidden rounded-[20px] border border-neutral-100 blur-[1.25px]">
             <Image
               src={fotoWaduk}
               alt="Waduk di antara perbukitan hijau Kulon Progo"
