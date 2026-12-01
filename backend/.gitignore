@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+storage/uploads/*
+!storage/uploads/**/.gitkeep
+*.log
+npm-debug.log*
+pnpm-debug.log*

@@ -1,0 +1,528 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum PublishStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+}
+
+enum VillageClassification {
+  RINTISAN
+  BERKEMBANG
+  MAJU
+  MANDIRI
+}
+
+enum StatPublicationStatus {
+  INTERNAL
+  PUBLIC
+}
+
+enum StatRevisionType {
+  VISITS
+  PAD
+}
+
+enum AuditAction {
+  LOGIN_PASSWORD_OK
+  LOGIN_FAILED
+  OTP_SENT
+  OTP_VERIFIED
+  OTP_FAILED
+  LOGOUT
+  CREATE
+  UPDATE
+  DELETE
+  STATUS_CHANGE
+  UPLOAD_MEDIA
+  PASSWORD_RESET
+}
+
+// ==========================================
+// M7: AUTHENTICATION, ADMIN USERS & AUDIT
+// ==========================================
+
+model AdminUser {
+  id                  String    @id @default(uuid()) @db.Uuid
+  email               String    @unique @db.VarChar(180)
+  name                String    @db.VarChar(120)
+  passwordHash        String    @map("password_hash")
+  role                AdminRole @default(ADMIN)
+  isActive            Boolean   @default(true) @map("is_active")
+  mustChangePassword  Boolean   @default(false) @map("must_change_password")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  lastLoginAt         DateTime? @map("last_login_at")
+  createdById         String?   @map("created_by_id") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  createdBy           AdminUser?          @relation("UserCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers        AdminUser[]         @relation("UserCreator")
+  otpChallenges       AdminOtpChallenge[]
+  sessions            AdminSession[]
+  auditLogs           AuditLog[]
+  uploadedAssets      MediaAsset[]
+  updatedDestinations Destination[]       @relation("DestinationUpdatedBy")
+  updatedPackages     TourPackage[]       @relation("PackageUpdatedBy")
+  updatedVillages     TourismVillage[]    @relation("VillageUpdatedBy")
+  updatedVisitStats   MonthlyVisitStat[]  @relation("VisitStatUpdatedBy")
+  updatedPadStats     MonthlyPadStat[]    @relation("PadStatUpdatedBy")
+  statisticRevisions  StatisticRevision[]
+
+  @@map("admin_users")
+}
+
+model AdminOtpChallenge {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  otpHash      String    @map("otp_hash") @db.VarChar(128)
+  expiresAt    DateTime  @map("expires_at")
+  attemptCount Int       @default(0) @map("attempt_count")
+  resendCount  Int       @default(0) @map("resend_count")
+  lastSentAt   DateTime  @default(now()) @map("last_sent_at")
+  verifiedAt   DateTime? @map("verified_at")
+  consumedAt   DateTime? @map("consumed_at")
+  ipAddress    String?   @map("ip_address") @db.VarChar(64)
+  userAgent    String?   @map("user_agent") @db.VarChar(300)
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("admin_otp_challenges")
+}
+
+model AdminSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash") @db.VarChar(128)
+  ipAddress        String?   @map("ip_address") @db.VarChar(64)
+  userAgent        String?   @map("user_agent") @db.VarChar(300)
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("admin_sessions")
+}
+
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  actorId    String?     @map("actor_id") @db.Uuid
+  actorEmail String?     @map("actor_email") @db.VarChar(180)
+  actorRole  AdminRole?  @map("actor_role")
+  action     AuditAction
+  entityType String      @map("entity_type") @db.VarChar(60)
+  entityId   String?     @map("entity_id") @db.VarChar(64)
+  summary    String      @db.VarChar(300)
+  changes    Json?
+  ipAddress  String?     @map("ip_address") @db.VarChar(64)
+  userAgent  String?     @map("user_agent") @db.VarChar(300)
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  actor AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+// ==========================================
+// M5 & M8: MEDIA STORAGE & GALLERY
+// ==========================================
+
+model MediaAsset {
+  id           String   @id @default(uuid()) @db.Uuid
+  originalName String   @map("original_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(80)
+  sizeBytes    Int      @map("size_bytes")
+  storageKey   String   @unique @map("storage_key") @db.VarChar(300)
+  displayUrl   String   @map("display_url") @db.VarChar(500)
+  thumbUrl     String   @map("thumb_url") @db.VarChar(500)
+  width        Int?
+  height       Int?
+  uploadedById String?  @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  uploadedBy        AdminUser?             @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  destinationCovers Destination[]          @relation("DestinationCover")
+  activityImages    DestinationActivity[]  @relation("ActivityImage")
+  packageCovers     TourPackage[]          @relation("PackageCover")
+  itineraryImages   TourPackageItinerary[] @relation("ItineraryImage")
+  villageCovers     TourismVillage[]       @relation("VillageCover")
+  galleryItems      GalleryItem[]
+
+  @@map("media_assets")
+}
+
+// ==========================================
+// M2 & M3: DESTINATIONS (OBJEK WISATA)
+// ==========================================
+
+model Destination {
+  id                String        @id @default(uuid()) @db.Uuid
+  code              String        @unique @db.VarChar(32)
+  slug              String        @unique @db.VarChar(160)
+  name              String        @db.VarChar(180)
+  category          String        @db.VarChar(80)
+  subCategory       String?       @map("sub_category") @db.VarChar(80)
+  tagline           String?       @db.VarChar(220)
+  badgeLabel        String?       @map("badge_label") @db.VarChar(60)
+  shortSummary      String?       @map("short_summary") @db.VarChar(400)
+  description       String?       @db.Text
+  isRetribution     Boolean       @default(false) @map("is_retribution")
+  isFeatured        Boolean       @default(false) @map("is_featured")
+  sortOrder         Int           @default(0) @map("sort_order")
+
+  // Lokasi & Geografis
+  address           String?       @db.Text
+  kalurahan         String?       @db.VarChar(100)
+  kapanewon         String?       @db.VarChar(100)
+  regency           String        @default("Kulon Progo") @db.VarChar(100)
+  googleMapsUrl     String?       @map("google_maps_url") @db.VarChar(500)
+  latitude          Decimal?      @db.Decimal(10, 7)
+  longitude         Decimal?      @db.Decimal(10, 7)
+
+  // Harga Tiket Masuk (HTM)
+  ticketDomesticIdr Int?          @map("ticket_domestic_idr")
+  ticketForeignIdr  Int?          @map("ticket_foreign_idr")
+  ticketUnit        String?       @default("Per Orang") @map("ticket_unit") @db.VarChar(50)
+  ticketEffectiveAt DateTime?     @map("ticket_effective_at") @db.Date
+  ticketNotes       String?       @map("ticket_notes") @db.Text
+  parkingMotorIdr   Int?          @map("parking_motor_idr")
+  parkingCarIdr     Int?          @map("parking_car_idr")
+
+  // Jam Operasional & Kontak Pengelola
+  operatingDays     String?       @map("operating_days") @db.VarChar(160)
+  openTime          String?       @map("open_time") @db.VarChar(20)
+  closeTime         String?       @map("close_time") @db.VarChar(20)
+  managerName       String?       @map("manager_name") @db.VarChar(160)
+  contactPhone      String?       @map("contact_phone") @db.VarChar(40)
+  contactWhatsapp   String?       @map("contact_whatsapp") @db.VarChar(40)
+  contactEmail      String?       @map("contact_email") @db.VarChar(180)
+  instagramHandle   String?       @map("instagram_handle") @db.VarChar(120)
+  instagramUrl      String?       @map("instagram_url") @db.VarChar(300)
+  websiteUrl        String?       @map("website_url") @db.VarChar(300)
+  externalReviewUrl String?       @map("external_review_url") @db.VarChar(400)
+
+  // Akses & Informasi Tambahan
+  accessDescription String?       @map("access_description") @db.Text
+  transportOptions  String?       @map("transport_options") @db.VarChar(300)
+  roadCondition     String?       @map("road_condition") @db.VarChar(160)
+  visitorTips       String?       @map("visitor_tips") @db.Text
+
+  // Media, SEO & Publikasi
+  coverAssetId      String?       @map("cover_asset_id") @db.Uuid
+  coverCaption      String?       @map("cover_caption") @db.VarChar(300)
+  coverAltText      String?       @map("cover_alt_text") @db.VarChar(300)
+  metaTitle         String?       @map("meta_title") @db.VarChar(200)
+  metaDescription   String?       @map("meta_description") @db.VarChar(320)
+  metaKeywords      String?       @map("meta_keywords") @db.VarChar(400)
+  infoSource        String?       @map("info_source") @db.VarChar(200)
+  publishStatus     PublishStatus @default(DRAFT) @map("publish_status")
+  needsUpdate       Boolean       @default(false) @map("needs_update")
+  publishedAt       DateTime?     @map("published_at")
+  contentUpdatedAt  DateTime      @default(now()) @map("content_updated_at")
+  updatedById       String?       @map("updated_by_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  coverAsset   MediaAsset?              @relation("DestinationCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  updatedBy    AdminUser?               @relation("DestinationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  facilities   DestinationFacility[]
+  activities   DestinationActivity[]
+  packageLinks TourPackageDestination[]
+  galleryItems GalleryItem[]
+  visitStats   MonthlyVisitStat[]
+  padStats     MonthlyPadStat[]
+
+  @@index([publishStatus, isRetribution, sortOrder])
+  @@index([category, kapanewon])
+  @@map("destinations")
+}
+
+model Facility {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique @db.VarChar(80)
+  name      String   @db.VarChar(100)
+  iconKey   String   @map("icon_key") @db.VarChar(60)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  destinations DestinationFacility[]
+
+  @@map("facilities")
+}
+
+model DestinationFacility {
+  destinationId String @map("destination_id") @db.Uuid
+  facilityId    String @map("facility_id") @db.Uuid
+
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  facility    Facility    @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([destinationId, facilityId])
+  @@map("destination_facilities")
+}
+
+model DestinationActivity {
+  id            String   @id @default(uuid()) @db.Uuid
+  destinationId String   @map("destination_id") @db.Uuid
+  title         String   @db.VarChar(160)
+  description   String?  @db.Text
+  imageAssetId  String?  @map("image_asset_id") @db.Uuid
+  sortOrder     Int      @default(0) @map("sort_order")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  imageAsset  MediaAsset? @relation("ActivityImage", fields: [imageAssetId], references: [id], onDelete: SetNull)
+
+  @@index([destinationId, sortOrder])
+  @@map("destination_activities")
+}
+
+// ==========================================
+// M4: PAKET WISATA & DESA WISATA
+// ==========================================
+
+model TourPackage {
+  id                 String        @id @default(uuid()) @db.Uuid
+  slug               String        @unique @db.VarChar(160)
+  name               String        @db.VarChar(200)
+  category           String        @db.VarChar(80)
+  shortSummary       String?       @map("short_summary") @db.VarChar(400)
+  description        String?       @db.Text
+  durationLabel      String?       @map("duration_label") @db.VarChar(80)
+  startPoint         String?       @map("start_point") @db.VarChar(180)
+  mainRouteSummary   String?       @map("main_route_summary") @db.VarChar(300)
+  minParticipants    Int?          @map("min_participants")
+
+  // Harga & Ketentuan
+  priceIdr           Int?          @map("price_idr")
+  priceUnit          String?       @default("/ pax") @map("price_unit") @db.VarChar(50)
+  minOrder           Int?          @map("min_order")
+  priceNotes         String?       @map("price_notes") @db.Text
+  includedItems      String[]      @default([]) @map("included_items")
+  excludedItems      String[]      @default([]) @map("excluded_items")
+
+  // Informasi Tambahan & Kontak Pengelola
+  meetingPoint       String?       @map("meeting_point") @db.VarChar(220)
+  contactWhatsapp    String?       @map("contact_whatsapp") @db.VarChar(40)
+  organizerName      String?       @map("organizer_name") @db.VarChar(160)
+  termsAndConditions String?       @map("terms_and_conditions") @db.Text
+  weatherNotes       String?       @map("weather_notes") @db.Text
+  cancellationPolicy String?       @map("cancellation_policy") @db.Text
+
+  // Media & Publikasi
+  coverAssetId       String?       @map("cover_asset_id") @db.Uuid
+  infoSource         String?       @map("info_source") @db.VarChar(200)
+  isFeatured         Boolean       @default(false) @map("is_featured")
+  publishStatus      PublishStatus @default(DRAFT) @map("publish_status")
+  publishedAt        DateTime?     @map("published_at")
+  contentUpdatedAt   DateTime      @default(now()) @map("content_updated_at")
+  updatedById        String?       @map("updated_by_id") @db.Uuid
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  coverAsset   MediaAsset?              @relation("PackageCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  updatedBy    AdminUser?               @relation("PackageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  destinations TourPackageDestination[]
+  itineraries  TourPackageItinerary[]
+  galleryItems GalleryItem[]
+
+  @@index([publishStatus, isFeatured])
+  @@map("tour_packages")
+}
+
+model TourPackageDestination {
+  tourPackageId String @map("tour_package_id") @db.Uuid
+  destinationId String @map("destination_id") @db.Uuid
+  sortOrder     Int    @default(0) @map("sort_order")
+
+  tourPackage TourPackage @relation(fields: [tourPackageId], references: [id], onDelete: Cascade)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@id([tourPackageId, destinationId])
+  @@map("tour_package_destinations")
+}
+
+model TourPackageItinerary {
+  id            String   @id @default(uuid()) @db.Uuid
+  tourPackageId String   @map("tour_package_id") @db.Uuid
+  timeLabel     String?  @map("time_label") @db.VarChar(30)
+  activityTitle String   @map("activity_title") @db.VarChar(200)
+  description   String?  @db.Text
+  imageAssetId  String?  @map("image_asset_id") @db.Uuid
+  sortOrder     Int      @default(0) @map("sort_order")
+
+  tourPackage TourPackage @relation(fields: [tourPackageId], references: [id], onDelete: Cascade)
+  imageAsset  MediaAsset? @relation("ItineraryImage", fields: [imageAssetId], references: [id], onDelete: SetNull)
+
+  @@index([tourPackageId, sortOrder])
+  @@map("tour_package_itineraries")
+}
+
+model TourismVillage {
+  id               String                @id @default(uuid()) @db.Uuid
+  slug             String                @unique @db.VarChar(160)
+  name             String                @db.VarChar(180)
+  tagline          String?               @db.VarChar(200)
+  classification   VillageClassification @default(BERKEMBANG)
+  kapanewon        String?               @db.VarChar(100)
+  kalurahan        String?               @db.VarChar(100)
+  address          String?               @db.Text
+  latitude         Decimal?              @db.Decimal(10, 7)
+  longitude        Decimal?              @db.Decimal(10, 7)
+  description      String?               @db.Text
+  attractions      String[]              @default([])
+  localProducts    String[]              @default([]) @map("local_products")
+  managerName      String?               @map("manager_name") @db.VarChar(160)
+  contactWhatsapp  String?               @map("contact_whatsapp") @db.VarChar(40)
+  instagramUrl     String?               @map("instagram_url") @db.VarChar(300)
+  coverAssetId     String?               @map("cover_asset_id") @db.Uuid
+  infoSource       String?               @map("info_source") @db.VarChar(200)
+  publishStatus    PublishStatus         @default(DRAFT) @map("publish_status")
+  publishedAt      DateTime?             @map("published_at")
+  contentUpdatedAt DateTime              @default(now()) @map("content_updated_at")
+  updatedById      String?               @map("updated_by_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+
+  coverAsset   MediaAsset?   @relation("VillageCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  updatedBy    AdminUser?    @relation("VillageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  galleryItems GalleryItem[]
+
+  @@index([publishStatus, classification])
+  @@map("tourism_villages")
+}
+
+model GalleryItem {
+  id               String    @id @default(uuid()) @db.Uuid
+  title            String    @db.VarChar(180)
+  category         String    @db.VarChar(80)
+  locationLabel    String?   @map("location_label") @db.VarChar(160)
+  caption          String?   @db.Text
+  altText          String?   @map("alt_text") @db.VarChar(300)
+  photoCredit      String?   @map("photo_credit") @db.VarChar(160)
+  mediaAssetId     String    @map("media_asset_id") @db.Uuid
+  destinationId    String?   @map("destination_id") @db.Uuid
+  tourPackageId    String?   @map("tour_package_id") @db.Uuid
+  tourismVillageId String?   @map("tourism_village_id") @db.Uuid
+  isPrimary        Boolean   @default(false) @map("is_primary")
+  isPublic         Boolean   @default(true) @map("is_public")
+  sortOrder        Int       @default(0) @map("sort_order")
+  capturedAt       DateTime? @map("captured_at") @db.Date
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  mediaAsset     MediaAsset      @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  destination    Destination?    @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  tourPackage    TourPackage?    @relation(fields: [tourPackageId], references: [id], onDelete: Cascade)
+  tourismVillage TourismVillage? @relation(fields: [tourismVillageId], references: [id], onDelete: Cascade)
+
+  @@index([category, isPublic])
+  @@index([destinationId, sortOrder])
+  @@map("gallery_items")
+}
+
+// ==========================================
+// M6 & M9: DATA PARIWISATA & REALISASI PAD
+// ==========================================
+
+model MonthlyVisitStat {
+  id                String                @id @default(uuid()) @db.Uuid
+  destinationId     String                @map("destination_id") @db.Uuid
+  year              Int
+  month             Int
+  wisnusCount       Int                   @map("wisnus_count")
+  wismanCount       Int                   @map("wisman_count")
+  totalCount        Int                   @map("total_count")
+  isPeakSeason      Boolean               @default(false) @map("is_peak_season")
+  dataSource        String                @map("data_source") @db.VarChar(200)
+  definition        String?               @db.VarChar(300)
+  notes             String?               @db.Text
+  publicationStatus StatPublicationStatus @default(INTERNAL) @map("publication_status")
+  updatedById       String?               @map("updated_by_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  destination Destination         @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  updatedBy   AdminUser?          @relation("VisitStatUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  revisions   StatisticRevision[]
+
+  @@unique([destinationId, year, month])
+  @@index([year, month, publicationStatus])
+  @@map("monthly_visit_stats")
+}
+
+model MonthlyPadStat {
+  id                String                @id @default(uuid()) @db.Uuid
+  destinationId     String                @map("destination_id") @db.Uuid
+  year              Int
+  month             Int
+  amountRupiah      BigInt                @map("amount_rupiah")
+  dataSource        String                @map("data_source") @db.VarChar(200)
+  definition        String                @default("Realisasi pendapatan retribusi objek wisata dalam Rupiah") @db.VarChar(300)
+  notes             String?               @db.Text
+  publicationStatus StatPublicationStatus @default(INTERNAL) @map("publication_status")
+  updatedById       String?               @map("updated_by_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  destination Destination         @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  updatedBy   AdminUser?          @relation("PadStatUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  revisions   StatisticRevision[]
+
+  @@unique([destinationId, year, month])
+  @@index([year, month, publicationStatus])
+  @@map("monthly_pad_stats")
+}
+
+model AnnualPadTarget {
+  year               Int      @id
+  targetAmountRupiah BigInt   @map("target_amount_rupiah")
+  notes              String?  @db.VarChar(300)
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("annual_pad_targets")
+}
+
+model StatisticRevision {
+  id           String           @id @default(uuid()) @db.Uuid
+  statType     StatRevisionType @map("stat_type")
+  visitStatId  String?          @map("visit_stat_id") @db.Uuid
+  padStatId    String?          @map("pad_stat_id") @db.Uuid
+  oldValue     Json             @map("old_value")
+  newValue     Json             @map("new_value")
+  changeReason String           @map("change_reason") @db.Text
+  changedById  String?          @map("changed_by_id") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  visitStat MonthlyVisitStat? @relation(fields: [visitStatId], references: [id], onDelete: Cascade)
+  padStat   MonthlyPadStat?   @relation(fields: [padStatId], references: [id], onDelete: Cascade)
+  changedBy AdminUser?        @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([statType, createdAt(sort: Desc)])
+  @@map("statistic_revisions")
+}
