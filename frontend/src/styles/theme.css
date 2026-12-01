@@ -168,6 +168,110 @@
   --color-success-hover: var(--color-status-green-400);
   --color-success-subtle: var(--color-status-green-100);
   --color-success-foreground: var(--color-neutral-100);
+
+  /* ==========================================================================
+   * Hero Full-Page Wave Curtain Reveal & Floral Ambient Animations (GPU-only)
+   * ========================================================================== */
+  --animate-hero-bg: hero-bg-settle 1.5s cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  --animate-hero-curtain-front: hero-curtain-drop 1.38s cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+  --animate-hero-curtain-back: hero-curtain-drop 1.48s cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  --animate-hero-wave-drift-front: hero-wave-drift-front 1.38s cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+  --animate-hero-wave-drift-back: hero-wave-drift-back 1.48s cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  --animate-hero-title-1: hero-fade-up 0.72s cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+  --animate-hero-title-2: hero-fade-up 0.72s cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+  --animate-hero-search: hero-search-in 0.68s cubic-bezier(0.22, 1, 0.36, 1) 640ms both;
+  --animate-hero-stats: hero-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 760ms both;
+  --animate-hero-floral-in-tr: hero-floral-bloom 0.78s cubic-bezier(0.22, 1, 0.36, 1) 560ms both;
+  --animate-hero-floral-in-bl: hero-floral-bloom 0.82s cubic-bezier(0.22, 1, 0.36, 1) 780ms both;
+  --animate-hero-floral-spin-tr: hero-floral-pendulum-tr 4.8s ease-in-out 1.34s infinite alternate;
+  --animate-hero-floral-spin-bl: hero-floral-pendulum-bl 5.6s ease-in-out 1.6s infinite alternate;
+
+  @keyframes hero-bg-settle {
+    from {
+      transform: scale(1.07);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes hero-curtain-drop {
+    from {
+      transform: translate3d(0, -108%, 0);
+    }
+    to {
+      transform: translate3d(0, 0%, 0);
+    }
+  }
+
+  @keyframes hero-wave-drift-back {
+    from {
+      transform: translate3d(-16%, 0, 0);
+    }
+    to {
+      transform: translate3d(0%, 0, 0);
+    }
+  }
+
+  @keyframes hero-wave-drift-front {
+    from {
+      transform: translate3d(-9%, 0, 0);
+    }
+    to {
+      transform: translate3d(0%, 0, 0);
+    }
+  }
+
+  @keyframes hero-fade-up {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 20px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes hero-search-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 16px, 0) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes hero-floral-bloom {
+    from {
+      opacity: 0;
+      transform: scale(0.7) rotate(-18deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+  }
+
+  @keyframes hero-floral-pendulum-tr {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(90deg);
+    }
+  }
+
+  @keyframes hero-floral-pendulum-bl {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(80deg);
+    }
+  }
 }
 
 /*
