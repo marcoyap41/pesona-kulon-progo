@@ -33,7 +33,7 @@ export function TentangKulonProgo() {
         <Image
           src={starBlockBlue}
           alt=""
-          className={`${spinStar} top-4 right-4 w-14 lg:top-[52px] lg:right-[168px] lg:w-[91px]`}
+          className={`${spinStar} top-4 right-4 w-14 lg:top-[52px] lg:right-[168px] lg:w-[91px] [main[data-navbar-overlay]>section:first-child_&]:max-lg:top-24 [main[data-navbar-overlay]>section:first-child_&]:lg:top-32`}
         />
       </div>
 
