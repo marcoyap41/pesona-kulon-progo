@@ -178,3 +178,35 @@
   - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
   - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
   - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 9/9 skenario lulus (`401` tanpa token, `POST` 2 desa `MANDIRI` & `RINTISAN` + trim array + tolak `javascript:` URL, admin list + `meta.summary` 50%, isolasi publik saat `DRAFT`, `PUT` clear lat/lng ke `null` + slug immutable, `PATCH /status` ke `PUBLISHED` set `publishedAt` & `publishedPercentage=100`, urutan publik `classification_desc` `MANDIRI` dulu + `attractionsPreview=3` + `directionsUrl`/`whatsappUrl`, `delete-impact` + `DELETE` + cleanup `MediaAsset` yatim + 4 `audit_logs`, dan seluruh 9 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
+
+---
+
+## [2026-12-24 15:55] [Track B] — Implementasi Modul Public Aggregator (Home, Search, SEO Sitemap) — Track B Complete
+
+- **Modul / File Terkait:**
+  - `src/modules/public/dto/public-search-query.dto.ts`
+  - `src/modules/public/public.service.ts`
+  - `src/modules/public/public.controller.ts`
+  - `src/modules/public/public.module.ts`
+  - `src/app.module.ts` (registrasi pada blok `TRACK B MODULES`)
+- **Keputusan yang Diambil & Alasan:**
+  1. **Kontrak & Rumus `tourismSummary` di `GET /public/home` (`FR-F4`, `FR-F5`, `FR-F8`)**:
+     - Tahun aktif dipilih dari `MAX(year)` record `PUBLIC` di `monthly_visit_stats` (fallback `MAX(year)` di `monthly_pad_stats`). Jika belum ada data `PUBLIC` sama sekali, mengembalikan `{ hasData: false, year: null, totalVisits: null, ..., monthlySeries: [], metadata: null }` (bukan angka `0`).
+     - `yoyGrowthPercent` menggunakan perbandingan **YTD (months-matched)**: jumlah kunjungan pada bulan-bulan tersedia di tahun aktif dibanding bulan-bulan yang sama pada `year - 1` (`PUBLIC`), dibulatkan 1 desimal; `null` bila pembanding tidak ada atau `0`.
+     - `totalPadRupiah` dijumlahkan sebagai `BigInt` lalu dikembalikan sebagai string numerik (`"5000000000"` atau `null` bila PAD `PUBLIC` kosong); `padTargetPercent` dihitung aman tanpa overflow 32-bit terhadap `AnnualPadTarget`.
+     - `monthlySeries` selalu 12 slot (`Jan`–`Des`) dengan `hasData: boolean` dan `null` untuk bulan tanpa data `PUBLIC`.
+     - `metadata` wajib menyertakan `periodLabel`, `source`, `unit`, `definition`, `updatedAt`, dan `disclaimer: "Data rekap periode bulanan, bukan kondisi real-time."`.
+  2. **Aggregator `/public/home`**: Menjalankan seluruh query secara paralel (`Promise.all`) langsung melalui `PrismaService` (independen dari Track A): `heroCounters`, `featuredDestinations` (maks. 8 objek teretribusi `PUBLISHED`), `spotlights` (maks. 6 objek `isFeatured: true` + `operatingHoursSummary` & `googleMapsDirectionsUrl`), `tourismSummary`, dan `featuredPackages` (maks. 3 paket `PUBLISHED` dengan `highlights` maks. 4).
+  3. **Pencarian Terpadu `/public/search` (`FR-B5`)**: Mendukung `q` (wajib, maks. 120 char), `type` (`all` | `destinations` | `packages` | `villages`), dan `limit` (default `5` untuk `all`, `12` untuk kategori tunggal, maks. `20`). Hanya mengeksekusi query pada kategori yang diminta, mengembalikan `totalMatches` dari `count` paralel, serta selalu memfilter `publishStatus = PUBLISHED`.
+  4. **SEO Sitemap `/public/seo/sitemap` (`NFR-6`)**: Mengembalikan seluruh entitas `PUBLISHED` dari `destinations`, `tour_packages`, dan `tourism_villages` terurut `updatedAt DESC` dalam format `{ type, slug, path, updatedAt }` dengan prefix path `/destinasi/:slug`, `/paket-wisata/:slug`, dan `/desa-wisata/:slug`.
+- **Ringkasan Implementasi:**
+  - 3 endpoint publik (`GET /api/v1/public/home`, `GET /api/v1/public/search`, `GET /api/v1/public/seo/sitemap`) dengan `@Public()`.
+  - Seluruh 5 modul **Track B** (`facilities`, `destinations`, `tour-packages`, `tourism-villages`, `public`) kini lengkap terdaftar pada blok `TRACK B MODULES` di `src/app.module.ts`.
+- **Dampak ke Track Lain / Frontend:**
+  - **Track A (`statistics`):** Disarankan menyelaraskan rumus `yoyGrowthPercent` (YTD months-matched), penanganan `BigInt` PAD → string, 12-slot `monthlySeries` (`hasData` + `null`), serta format `metadata` & `disclaimer` pada `GET /public/statistics/overview` agar konsisten 100% dengan `/public/home`.
+  - **Frontend:** Landing page cukup 1 request ke `GET /api/v1/public/home`, search bar ke `GET /api/v1/public/search`, dan `sitemap.ts` Next.js ke `GET /api/v1/public/seo/sitemap`.
+- **Verifikasi:**
+  - `tsc --noEmit` (`typecheck`) → lulus (0 error).
+  - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
+  - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
+  - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 5/5 skenario lulus (empty state `hasData: false`, populated `/public/home` dengan YoY YTD `25%`, `BigInt` PAD `"5000000000"`, `padTargetPercent: 50`, 12-slot `monthlySeries` & isolasi record `INTERNAL`, `/public/search` validasi/grouping/`DRAFT` exclusion/single-type, `/public/seo/sitemap` 4 entitas `PUBLISHED`, dan seluruh 3 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
