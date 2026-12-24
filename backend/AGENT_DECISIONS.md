@@ -39,3 +39,33 @@
   - `pnpm run lint` (`eslint "{src,prisma}/**/*.ts"`) → lulus (0 errors, 0 warnings).
   - `pnpm run build` (`nest build`) → lulus (`dist/main.js` ter-build).
   - Smoke test `dist/app.module.js` dengan mocked `PrismaService`: `serializePayload` (`BigInt` → string `"7450000000"`), `slugify`, DI container init, dan `GET /api/v1/health` mengembalikan `200` dengan envelope `{"success":true,"message":"OK","data":{"status":"ok","service":"pesona-kp-backend","database":"connected",...}}`.
+
+---
+
+## [2026-12-24 12:00] [Track B] — Implementasi Modul Master Facilities
+
+- **Modul / File Terkait:**
+  - `src/modules/facilities/dto/query-facilities.dto.ts`
+  - `src/modules/facilities/dto/create-facility.dto.ts`
+  - `src/modules/facilities/dto/update-facility.dto.ts`
+  - `src/modules/facilities/facilities.service.ts`
+  - `src/modules/facilities/facilities.controller.ts`
+  - `src/modules/facilities/facilities.module.ts`
+  - `src/app.module.ts` (registrasi pada blok `TRACK B MODULES`)
+- **Keputusan yang Diambil & Alasan:**
+  1. **Menambahkan endpoint `PATCH /api/v1/admin/facilities/:id`**: Spesifikasi awal hanya mencantumkan `GET`, `POST`, dan `DELETE`; `PATCH` ditambahkan agar admin dapat memperbaiki typo `name`, `slug`, `iconKey`, atau `sortOrder` tanpa hapus-buat ulang. Menggunakan `PartialType` dari `@nestjs/swagger` (tanpa menambah dependency `@nestjs/mapped-types`).
+  2. **Proteksi `DELETE` dengan `409 CONFLICT`**: Walaupun skema Prisma menggunakan `onDelete: Cascade` pada `DestinationFacility`, penghapusan fasilitas yang masih terhubung ke destinasi ditolak `409` dengan pesan jumlah destinasi terkait untuk mencegah kehilangan relasi data secara tidak sengaja.
+  3. **Auto-generate `slug` & default `sortOrder`**: Pada `POST`, `slug` kosong di-generate unik via `generateUniqueSlug()` (maks. 80 karakter), sedangkan `slug` eksplisit dinormalisasi via `slugify()` dan ditolak `409` (`fieldErrors.slug`) jika duplikat. Jika `sortOrder` kosong, nilainya otomatis `MAX(sortOrder) + 1`. Pada `PATCH`, `slug` tidak berubah otomatis ketika `name` diedit.
+  4. **Output `GET /admin/facilities`**: Non-paginasi (master data kecil), terurut `sortOrder ASC, name ASC`, mendukung filter opsional `?q=` (case-insensitive pada `name`/`slug`/`iconKey`), serta menyertakan `destinationCount`.
+  5. **Konvensi `AuditLog` Track B**: Menetapkan `entityType` berformat `UPPER_SNAKE_CASE` (`'FACILITY'`, selanjutnya `'DESTINATION'`, `'TOUR_PACKAGE'`, `'TOURISM_VILLAGE'`), dicatat secara transaksional (`$transaction`) untuk aksi `CREATE`, `UPDATE`, dan `DELETE` dengan `changes` (`before`/`after`), `ipAddress`, dan `userAgent`.
+- **Ringkasan Implementasi:**
+  - `FacilitiesModule` diekspor bersama `FacilitiesService` (siap dipakai modul `destinations` bila diperlukan) dan didaftarkan pada blok `TRACK B MODULES` di `src/app.module.ts`.
+  - Seluruh endpoint dilindungi `@Roles(AdminRole.ADMIN, AdminRole.SUPER_ADMIN)` dengan validasi `:id` menggunakan `ParseUUIDPipe`, serta relative imports mengikuti konvensi Fase 0.
+- **Dampak ke Track Lain / Frontend:**
+  - Track A (`audit-logs`): gunakan nilai `entityType: 'FACILITY'` saat memfilter/menampilkan log modul fasilitas.
+  - Frontend CMS: dapat memanfaatkan `PATCH /api/v1/admin/facilities/:id`, filter `?q=`, serta field `destinationCount` untuk menonaktifkan atau memberi peringatan sebelum tombol hapus ditekan.
+- **Verifikasi:**
+  - `tsc --noEmit` (`typecheck`) → lulus (0 error).
+  - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
+  - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
+  - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 10/10 skenario lulus (`401` tanpa token, `200` 10 data seed terurut, filter `?q=parkir`, `201` auto-slug & `sortOrder=11`, `409` slug duplikat + `fieldErrors.slug`, `200` `PATCH` dengan `slug` tetap, `409` `DELETE` saat terhubung destinasi, `200` `DELETE` setelah lepas relasi, 3 baris `audit_logs` `CREATE`/`UPDATE`/`DELETE`, dan seluruh route tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
