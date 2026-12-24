@@ -69,3 +69,42 @@
   - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
   - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
   - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 10/10 skenario lulus (`401` tanpa token, `200` 10 data seed terurut, filter `?q=parkir`, `201` auto-slug & `sortOrder=11`, `409` slug duplikat + `fieldErrors.slug`, `200` `PATCH` dengan `slug` tetap, `409` `DELETE` saat terhubung destinasi, `200` `DELETE` setelah lepas relasi, 3 baris `audit_logs` `CREATE`/`UPDATE`/`DELETE`, dan seluruh route tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
+
+---
+
+## [2026-12-24 12:10] [Track B] — Implementasi Modul Destinations (Public & Admin CMS)
+
+- **Modul / File Terkait:**
+  - `src/modules/destinations/dto/destination-dto.transforms.ts`
+  - `src/modules/destinations/dto/query-public-destinations.dto.ts`
+  - `src/modules/destinations/dto/query-admin-destinations.dto.ts`
+  - `src/modules/destinations/dto/destination-activity.dto.ts`
+  - `src/modules/destinations/dto/create-destination.dto.ts`
+  - `src/modules/destinations/dto/update-destination.dto.ts`
+  - `src/modules/destinations/dto/update-destination-status.dto.ts`
+  - `src/modules/destinations/destinations.mapper.ts`
+  - `src/modules/destinations/destinations.service.ts`
+  - `src/modules/destinations/public-destinations.controller.ts`
+  - `src/modules/destinations/admin-destinations.controller.ts`
+  - `src/modules/destinations/destinations.module.ts`
+  - `src/app.module.ts` (registrasi pada blok `TRACK B MODULES`)
+- **Keputusan yang Diambil & Alasan:**
+  1. **Posisi `summary` pada `GET /admin/destinations`**: Diletakkan pada `meta.summary` (`{ total, published, needsUpdate }`, dihitung global tanpa terpengaruh filter) agar `data` di seluruh endpoint paginated tetap konsisten berupa array item.
+  2. **Safeguard `class-transformer` untuk Nullable Number & Query Boolean**: Karena global `ValidationPipe` mengaktifkan `enableImplicitConversion: true`, helper `destination-dto.transforms.ts` membaca raw value dari `obj[key]` agar `null` pada field numerik opsional (mis. `ticketDomesticIdr: null`) tetap `null` (tidak berubah menjadi `0`, memenuhi `FR-C2`), dan query `?isRetribution=false` / `?needsUpdate=false` tetap `false`.
+  3. **Strategi `PUT` & Relasi Nested**: Field `undefined` tidak diubah, `null` mengosongkan kolom; `facilityIds[]` divalidasi & di-sync penuh; `activities[]` di-sync-upsert dalam `$transaction` dengan validasi kepemilikan `activity.id`; seluruh `coverAssetId` dan `activities[].imageAssetId` divalidasi eksistensinya sebelum simpan.
+  4. **Auto-code, Immutability `slug`, & Lifecycle Status**: `code` otomatis mengambil nilai maksimum pola `KP-DST-(\d+)` + 1 (`KP-DST-009`, dst.); `slug` tidak berubah otomatis saat `name` diedit pada `PUT` demi menjaga kestabilan URL SEO; `publishedAt` di-set sekali saat pertama kali berstatus `PUBLISHED`; `needsUpdate` hanya berubah bila dikirim eksplisit.
+  5. **Cleanup `MediaAsset` Yatim saat `DELETE`**: Setelah transaksi hapus destinasi + audit log sukses, seluruh `MediaAsset` terkait yang tidak lagi direferensikan oleh 6 relasi (`destinationCovers`, `activityImages`, `packageCovers`, `itineraryImages`, `villageCovers`, `galleryItems`) dihapus dari `media_assets` serta file `.webp`-nya dibersihkan via `StorageService.deleteByStorageKey()`.
+  6. **Kontrak Detail Publik (`GET /public/destinations/:slug`)**: Otomatis membangun `directionsUrl`, `whatsappUrl`, `latestVisitSummary` (`hasData: false` jika belum ada statistik `PUBLIC`, atau periode bahasa Indonesia + disclaimer non-realtime), `gallery` (`isPublic: true`), `relatedPackages` (`PUBLISHED`), serta `seo.structuredData` (`schema.org/TouristAttraction`). Seluruh URL input dibatasi protokol `http`/`https` (`NFR-7`).
+- **Ringkasan Implementasi:**
+  - 2 endpoint publik (`GET /api/v1/public/destinations`, `GET /api/v1/public/destinations/:slug`) dengan `@Public()`.
+  - 7 endpoint admin (`GET /`, `GET /:id/delete-impact`, `GET /:id`, `POST /`, `PUT /:id`, `PATCH /:id/status`, `DELETE /:id`) pada `/api/v1/admin/destinations` dengan `@Roles(AdminRole.ADMIN, AdminRole.SUPER_ADMIN)` dan pencatatan `AuditLog` (`entityType: 'DESTINATION'`, aksi `CREATE`/`UPDATE`/`STATUS_CHANGE`/`DELETE`).
+  - `DestinationsModule` mengekspor `DestinationsService` untuk kebutuhan modul `public` aggregator.
+- **Dampak ke Track Lain / Frontend:**
+  - Track A (`audit-logs`): gunakan `entityType: 'DESTINATION'`.
+  - Frontend CMS: baca KPI atas halaman Destinasi dari `meta.summary` (`total`, `published`, `needsUpdate`); kirim `null` eksplisit pada field opsional yang ingin dikosongkan; gunakan `GET /admin/destinations/:id/delete-impact` sebelum dialog konfirmasi hapus.
+  - Frontend Publik: kontrak `GET /public/destinations/:slug` mengikuti penuh struktur Subbab 6.1 D `BACKEND_REFERENCE.md`.
+- **Verifikasi:**
+  - `tsc --noEmit` (`typecheck`) → lulus (0 error).
+  - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
+  - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
+  - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 10/10 skenario lulus (`401` tanpa token, `200` 8 data seed + `meta.summary` & `?isRetribution=false` = 0 item, publik kosong saat `DRAFT` + `404` slug `DRAFT`, `201` auto-code `KP-DST-009`/auto-slug/2 facilities/2 activities, validasi tolak `javascript:` URL & `facilityIds` asing, `200` `PUT` clear `ticketDomesticIdr` ke `null` + sync-upsert activities + slug tetap, `200` `PATCH /status` ke `PUBLISHED` set `publishedAt`, kontrak publik lengkap termasuk `directionsUrl`/`whatsappUrl`/`schema.org`/`latestVisitSummary`, `delete-impact` + `DELETE` + cleanup `MediaAsset` yatim + 4 `audit_logs`, dan seluruh 9 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.

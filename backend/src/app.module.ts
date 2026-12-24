@@ -18,6 +18,7 @@ import { PrismaModule } from './prisma/prisma.module';
 // --- END TRACK A MODULES ---
 
 // --- TRACK B MODULES (Import di sini saat fitur Track B siap) ---
+import { DestinationsModule } from './modules/destinations/destinations.module';
 import { FacilitiesModule } from './modules/facilities/facilities.module';
 // --- END TRACK B MODULES ---
 
@@ -47,6 +48,7 @@ import { FacilitiesModule } from './modules/facilities/facilities.module';
     // --- TRACK A MODULE IMPORTS ---
     // --- TRACK B MODULE IMPORTS ---
     FacilitiesModule,
+    DestinationsModule,
   ],
   controllers: [HealthController],
   providers: [
