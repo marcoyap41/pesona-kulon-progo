@@ -108,3 +108,39 @@
   - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
   - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
   - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 10/10 skenario lulus (`401` tanpa token, `200` 8 data seed + `meta.summary` & `?isRetribution=false` = 0 item, publik kosong saat `DRAFT` + `404` slug `DRAFT`, `201` auto-code `KP-DST-009`/auto-slug/2 facilities/2 activities, validasi tolak `javascript:` URL & `facilityIds` asing, `200` `PUT` clear `ticketDomesticIdr` ke `null` + sync-upsert activities + slug tetap, `200` `PATCH /status` ke `PUBLISHED` set `publishedAt`, kontrak publik lengkap termasuk `directionsUrl`/`whatsappUrl`/`schema.org`/`latestVisitSummary`, `delete-impact` + `DELETE` + cleanup `MediaAsset` yatim + 4 `audit_logs`, dan seluruh 9 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
+
+---
+
+## [2026-12-24 12:35] [Track B] — Implementasi Modul Tour Packages (Public & Admin CMS)
+
+- **Modul / File Terkait:**
+  - `src/modules/tour-packages/dto/query-public-tour-packages.dto.ts`
+  - `src/modules/tour-packages/dto/query-admin-tour-packages.dto.ts`
+  - `src/modules/tour-packages/dto/tour-package-itinerary.dto.ts`
+  - `src/modules/tour-packages/dto/create-tour-package.dto.ts`
+  - `src/modules/tour-packages/dto/update-tour-package.dto.ts`
+  - `src/modules/tour-packages/dto/update-tour-package-status.dto.ts`
+  - `src/modules/tour-packages/tour-packages.mapper.ts`
+  - `src/modules/tour-packages/tour-packages.service.ts`
+  - `src/modules/tour-packages/public-tour-packages.controller.ts`
+  - `src/modules/tour-packages/admin-tour-packages.controller.ts`
+  - `src/modules/tour-packages/tour-packages.module.ts`
+  - `src/app.module.ts` (registrasi pada blok `TRACK B MODULES`)
+- **Keputusan yang Diambil & Alasan:**
+  1. **Tambahan `delete-impact` & `meta.summary` global**: Menambahkan `GET /api/v1/admin/tour-packages/:id/delete-impact` (`galleryCount`, `itineraryCount`, `destinationLinksCount`) untuk mendukung konfirmasi hapus `FR-H9` serta `meta.summary: { total, published, draft, featured }` pada `GET /admin/tour-packages` agar seragam dengan modul `destinations`.
+  2. **Kontrak JSON Publik & Isolasi Destinasi `DRAFT` (`FR-D4`, `FR-H8`)**: List publik mengembalikan `highlights` (maks. 4 item pertama dari `includedItems`) dan `price_asc` menggunakan `nulls: 'last'`. Detail publik menggunakan struktur *grouped object* (`pricing`, `includedItems`, `excludedItems`, `itineraries`, `destinations`, `logistics` + `whatsappUrl`, `gallery`), dan relasi `destinations` pada publik difilter ketat `publishStatus = PUBLISHED` (sementara CMS admin tetap menampilkan semua destinasi tertaut beserta statusnya).
+  3. **Sinkronisasi Relasi Nested & Array String**: `destinationIds[]` dideduplikasi sambil mempertahankan urutan array sebagai `sortOrder` (`0, 1, ...`) dan divalidasi eksistensinya ke tabel `destinations`; `itineraries[]` di-sync-upsert dalam `$transaction` (dengan validasi kepemilikan `id` & eksistensi `imageAssetId`); `includedItems[]` & `excludedItems[]` otomatis di-trim dan dibersihkan dari string kosong.
+  4. **Reuse Helper Track B Tanpa Menyentuh `src/common/`**: Mengimpor helper transform (`destination-dto.transforms`) dan `buildWhatsappUrl` dari modul `destinations` untuk mencegah duplikasi kode tanpa mengubah `src/common/`.
+  5. **Lifecycle, Cleanup Media & Audit**: `slug` auto-unik pada `POST` dan immutable saat rename pada `PUT`, `publishedAt` di-set saat pertama kali `PUBLISHED`, `PATCH /:id/status` mendukung `{ publishStatus, isFeatured? }`, `DELETE` membersihkan `MediaAsset` yatim via `StorageService`, dan `AuditLog` memakai `entityType: 'TOUR_PACKAGE'`.
+- **Ringkasan Implementasi:**
+  - 2 endpoint publik (`GET /api/v1/public/tour-packages`, `GET /api/v1/public/tour-packages/:slug`) dengan `@Public()`.
+  - 7 endpoint admin (`GET /`, `GET /:id/delete-impact`, `GET /:id`, `POST /`, `PUT /:id`, `PATCH /:id/status`, `DELETE /:id`) pada `/api/v1/admin/tour-packages` dengan `@Roles(AdminRole.ADMIN, AdminRole.SUPER_ADMIN)`.
+  - `TourPackagesModule` mengekspor `TourPackagesService` untuk dipakai modul `public` aggregator.
+- **Dampak ke Track Lain / Frontend:**
+  - Track A (`audit-logs`): gunakan `entityType: 'TOUR_PACKAGE'`.
+  - Frontend CMS & Publik: baca KPI atas dari `meta.summary`, panggil `GET /admin/tour-packages/:id/delete-impact` sebelum hapus, dan gunakan struktur *grouped object* untuk halaman detail paket wisata.
+- **Verifikasi:**
+  - `tsc --noEmit` (`typecheck`) → lulus (0 error).
+  - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
+  - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
+  - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 10/10 skenario lulus (`401` tanpa token, `201` auto-slug/trim array/dedupe `destinationIds`/2 itineraries, validasi tolak `destinationIds` asing, admin list + `meta.summary` + `?isFeatured=false`, isolasi publik saat `DRAFT`, `PUT` clear `priceIdr` ke `null` + slug immutable + sync-upsert itineraries, `PATCH /status` ke `PUBLISHED` + `isFeatured`, kontrak publik `highlights=4` & isolasi destinasi `DRAFT`, `delete-impact` + `DELETE` + cleanup `MediaAsset` yatim + 4 `audit_logs`, dan seluruh 9 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
