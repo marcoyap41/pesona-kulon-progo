@@ -144,3 +144,37 @@
   - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
   - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
   - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 10/10 skenario lulus (`401` tanpa token, `201` auto-slug/trim array/dedupe `destinationIds`/2 itineraries, validasi tolak `destinationIds` asing, admin list + `meta.summary` + `?isFeatured=false`, isolasi publik saat `DRAFT`, `PUT` clear `priceIdr` ke `null` + slug immutable + sync-upsert itineraries, `PATCH /status` ke `PUBLISHED` + `isFeatured`, kontrak publik `highlights=4` & isolasi destinasi `DRAFT`, `delete-impact` + `DELETE` + cleanup `MediaAsset` yatim + 4 `audit_logs`, dan seluruh 9 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
+
+---
+
+## [2026-12-24 13:30] [Track B] — Implementasi Modul Tourism Villages (Public & Admin CMS)
+
+- **Modul / File Terkait:**
+  - `src/modules/tourism-villages/dto/query-public-tourism-villages.dto.ts`
+  - `src/modules/tourism-villages/dto/query-admin-tourism-villages.dto.ts`
+  - `src/modules/tourism-villages/dto/create-tourism-village.dto.ts`
+  - `src/modules/tourism-villages/dto/update-tourism-village.dto.ts`
+  - `src/modules/tourism-villages/dto/update-tourism-village-status.dto.ts`
+  - `src/modules/tourism-villages/tourism-villages.mapper.ts`
+  - `src/modules/tourism-villages/tourism-villages.service.ts`
+  - `src/modules/tourism-villages/public-tourism-villages.controller.ts`
+  - `src/modules/tourism-villages/admin-tourism-villages.controller.ts`
+  - `src/modules/tourism-villages/tourism-villages.module.ts`
+  - `src/app.module.ts` (registrasi pada blok `TRACK B MODULES`)
+- **Keputusan yang Diambil & Alasan:**
+  1. **`meta.summary` global & tambahan `delete-impact`**: `GET /admin/tourism-villages` mengembalikan `meta.summary: { totalVillages, mandiriCount, publishedCount, publishedPercentage }` (dihitung global; `publishedPercentage = totalVillages === 0 ? 0 : Math.round((publishedCount / totalVillages) * 100)`). Menambahkan `GET /admin/tourism-villages/:id/delete-impact` (`galleryCount`) agar dialog konfirmasi hapus (`FR-H9`) konsisten dengan modul lain.
+  2. **Kontrak Publik & Sorting `classification_desc`**: List publik mengembalikan `attractionsPreview` (maks. 3 item pertama dari `attractions`) dengan urutan default `classification_desc` (memanfaatkan urutan definisi enum PostgreSQL `RINTISAN < BERKEMBANG < MAJU < MANDIRI`, sehingga desa `MANDIRI` tampil paling atas). Detail publik memakai struktur *grouped object* (`location` + `directionsUrl`, `contact` + `whatsappUrl` + `instagramUrl`, `attractions`, `localProducts`, `gallery` publik).
+  3. **Validasi & Safeguard Input**: `attractions[]` & `localProducts[]` otomatis di-trim dan dibersihkan dari string kosong; `instagramUrl` wajib protokol `http`/`https` (anti `javascript:` XSS); `latitude`/`longitude` memakai `toNullableNumber` agar `PUT` bisa mengosongkan ke `null` tanpa terkonversi menjadi `0`.
+  4. **Reuse Helper Track B, Cleanup Media & Audit**: Mengimpor ulang helper `destination-dto.transforms` dan `buildDirectionsUrl`/`buildWhatsappUrl`/`decimalToNumber` tanpa menyentuh `src/common/`. `DELETE` membersihkan `MediaAsset` yatim via `StorageService`, dan `AuditLog` memakai `entityType: 'TOURISM_VILLAGE'`.
+- **Ringkasan Implementasi:**
+  - 2 endpoint publik (`GET /api/v1/public/tourism-villages`, `GET /api/v1/public/tourism-villages/:slug`) dengan `@Public()`.
+  - 7 endpoint admin (`GET /`, `GET /:id/delete-impact`, `GET /:id`, `POST /`, `PUT /:id`, `PATCH /:id/status`, `DELETE /:id`) pada `/api/v1/admin/tourism-villages` dengan `@Roles(AdminRole.ADMIN, AdminRole.SUPER_ADMIN)`.
+  - `TourismVillagesModule` mengekspor `TourismVillagesService` untuk dipakai modul `public` aggregator.
+- **Dampak ke Track Lain / Frontend:**
+  - Track A (`audit-logs`): gunakan `entityType: 'TOURISM_VILLAGE'`.
+  - Frontend CMS & Publik: baca KPI atas desa wisata dari `meta.summary`, panggil `GET /admin/tourism-villages/:id/delete-impact` sebelum hapus, dan manfaatkan urutan default `classification_desc` pada katalog publik.
+- **Verifikasi:**
+  - `tsc --noEmit` (`typecheck`) → lulus (0 error).
+  - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
+  - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
+  - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 9/9 skenario lulus (`401` tanpa token, `POST` 2 desa `MANDIRI` & `RINTISAN` + trim array + tolak `javascript:` URL, admin list + `meta.summary` 50%, isolasi publik saat `DRAFT`, `PUT` clear lat/lng ke `null` + slug immutable, `PATCH /status` ke `PUBLISHED` set `publishedAt` & `publishedPercentage=100`, urutan publik `classification_desc` `MANDIRI` dulu + `attractionsPreview=3` + `directionsUrl`/`whatsappUrl`, `delete-impact` + `DELETE` + cleanup `MediaAsset` yatim + 4 `audit_logs`, dan seluruh 9 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.

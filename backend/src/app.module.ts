@@ -21,6 +21,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { DestinationsModule } from './modules/destinations/destinations.module';
 import { FacilitiesModule } from './modules/facilities/facilities.module';
 import { TourPackagesModule } from './modules/tour-packages/tour-packages.module';
+import { TourismVillagesModule } from './modules/tourism-villages/tourism-villages.module';
 // --- END TRACK B MODULES ---
 
 @Module({
@@ -51,6 +52,7 @@ import { TourPackagesModule } from './modules/tour-packages/tour-packages.module
     FacilitiesModule,
     DestinationsModule,
     TourPackagesModule,
+    TourismVillagesModule,
   ],
   controllers: [HealthController],
   providers: [
