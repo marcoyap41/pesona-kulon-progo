@@ -46,16 +46,32 @@ Server aktif di:
 
 ---
 
-## 3. Opsi Docker (PostgreSQL + Mailpit)
+## 3. Menjalankan Backend dengan Docker Compose (Rekomendasi Tim)
 
-Jika ingin menjalankan PostgreSQL dan Mailpit (penangkap email OTP lokal) lewat Docker:
+Seluruh stack backend (**PostgreSQL 16 + Mailpit + NestJS API**) dapat dijalankan langsung dengan Docker tanpa perlu setup Node/`pnpm` lokal:
 
 ```bash
-docker compose up -d
+cd backend
+cp .env.example .env   # opsional, untuk kustomisasi secret/driver email
+docker compose up -d --build
 ```
 
-- PostgreSQL: `localhost:5432` (`user: postgres`, `pass: postgres`, `db: pesona_kp`)
-- Mailpit SMTP: `localhost:1025` | Web Inbox: `http://localhost:8025` (set `MAIL_DRIVER=smtp` di `.env`)
+Entrypoint container `backend` otomatis menjalankan `prisma migrate deploy` saat startup. Untuk mengisi data awal (`Super Admin`, `10 Facilities`, `8 Destinasi DRAFT`) pertama kali:
+
+```bash
+docker compose exec backend pnpm db:seed
+```
+
+Layanan aktif di:
+- **Backend API:** `http://localhost:4000/api/v1` (Health: `/api/v1/health`, Swagger: `http://localhost:4000/api/docs`)
+- **PostgreSQL:** `localhost:5432` (`user: postgres`, `pass: postgres`, `db: pesona_kp`)
+- **Mailpit SMTP:** `localhost:1025` | **Web Inbox:** `http://localhost:8025` (set `MAIL_DRIVER=smtp` di `.env` agar email OTP Track A tertangkap di Mailpit)
+- **File Upload Persisten:** disimpan pada Docker volume `pesona_kp_uploads` (`/app/storage/uploads`)
+
+> **Mode development hot-reload di host (`pnpm start:dev`):** jika sedang aktif ngoding di host dan hanya butuh database + Mailpit dari Docker, jalankan:
+> ```bash
+> docker compose up -d postgres mailpit
+> ```
 
 ---
 

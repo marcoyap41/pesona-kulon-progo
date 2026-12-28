@@ -11,6 +11,11 @@ services:
       - "5432:5432"
     volumes:
       - pesona_kp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pesona_kp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   mailpit:
     image: axllent/mailpit:latest
@@ -20,5 +25,34 @@ services:
       - "1025:1025" # SMTP
       - "8025:8025" # Web UI (http://localhost:8025)
 
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pesona_kp_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4000
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/pesona_kp?schema=public
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      STORAGE_LOCAL_DIR: /app/storage/uploads
+      PUBLIC_MEDIA_BASE_URL: ${PUBLIC_MEDIA_BASE_URL:-http://localhost:4000/uploads}
+    ports:
+      - "4000:4000"
+    volumes:
+      - pesona_kp_uploads:/app/storage/uploads
+
 volumes:
   pesona_kp_pgdata:
+  pesona_kp_uploads:
