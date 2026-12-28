@@ -13,7 +13,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="id"
       className={`${plusJakartaSans.variable} ${magicRetro.variable}`}
     >
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        {children}
+      </body>
     </html>
   );
 }
