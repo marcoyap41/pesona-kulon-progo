@@ -210,3 +210,30 @@
   - `eslint "{src,prisma}/**/*.ts"` (`lint`) → lulus (0 error, 0 warning).
   - `nest build` (`build`) → lulus (`dist/main.js` terkompilasi).
   - Verifikasi end-to-end terhadap PostgreSQL Docker lokal + `node dist/main.js` → 5/5 skenario lulus (empty state `hasData: false`, populated `/public/home` dengan YoY YTD `25%`, `BigInt` PAD `"5000000000"`, `padTargetPercent: 50`, 12-slot `monthlySeries` & isolasi record `INTERNAL`, `/public/search` validasi/grouping/`DRAFT` exclusion/single-type, `/public/seo/sitemap` 4 entitas `PUBLISHED`, dan seluruh 3 endpoint tampil di `/api/docs-json`). Seluruh data uji coba telah dibersihkan.
+
+---
+
+## [2026-12-28 21:22] [Track B] — Containerisasi Backend (Dockerfile Multi-Stage & Docker Compose)
+
+- **Modul / File Terkait:**
+  - `backend/Dockerfile`
+  - `backend/.dockerignore`
+  - `backend/docker-entrypoint.sh`
+  - `backend/docker-compose.yml`
+  - `backend/README.md`
+- **Keputusan yang Diambil & Alasan:**
+  1. **Base image `node:22-bookworm-slim` + `openssl` & `npm install -g pnpm@10.17.1`**: Dipilih dibanding Alpine (`musl`) agar prebuilt binary Linux (`argon2`, `sharp`, Prisma engines) langsung jalan tanpa kompilasi C++/node-gyp. Instalasi global `pnpm@10.17.1` menghindari masalah permission cache Corepack saat container berjalan sebagai non-root user `node`.
+  2. **Pola 3 stage (`deps` → `builder` → `runner` mewarisi `deps`)**: Stage `runner` mewarisi langsung layer `deps` dan hanya menyalin `dist/` + `docker-entrypoint.sh` dengan `--chown=node:node` (tanpa menduplikasi atau `chown -R` puluhan ribu symlink `node_modules` pnpm), sehingga build ulang jauh lebih cepat, `node_modules` read-only bagi user `node`, serta Prisma CLI & `ts-node` tetap tersedia offline untuk `migrate deploy` dan `pnpm db:seed`.
+  3. **Keamanan & Entrypoint (`NFR-7`, `NFR-8`)**: Container berjalan sebagai non-root (`uid=1000(node)`), memiliki `HEALTHCHECK` berbasis `fetch` Node 22 ke `/api/v1/health`, menormalisasi CRLF pada `docker-entrypoint.sh`, otomatis menjalankan `prisma migrate deploy` saat startup (dapat dilewati via `SKIP_MIGRATIONS=true`), dan **tidak** menjalankan `db:seed` otomatis.
+  4. **`docker-compose.yml` Full-Stack Default + Ramah Track A & Frontend**: Menambahkan `healthcheck` pada `postgres` serta service `backend` aktif secara default dengan override `DATABASE_URL` (host `postgres`), `SMTP_HOST=mailpit` / `SMTP_PORT=1025` (untuk Email OTP Track A), `env_file` opsional (`required: false`), serta named volume persisten `pesona_kp_uploads` (`/app/storage/uploads` untuk upload galeri Track A). Developer yang butuh hot-reload lokal tetap bisa menjalankan `docker compose up -d postgres mailpit`.
+- **Ringkasan Implementasi:**
+  - `docker compose up -d --build` kini menyalakan `pesona_kp_postgres`, `pesona_kp_mailpit`, dan `pesona_kp_backend` sekaligus pada port `5432`, `1025`/`8025`, dan `4000`.
+  - Panduan lengkap Docker Compose, seed dalam container, dan mode hot-reload ditambahkan di `backend/README.md`.
+- **Dampak ke Track Lain / Frontend:**
+  - **Track A & Frontend:** Dapat langsung menjalankan seluruh backend dengan `cd backend && docker compose up -d --build` (dan `docker compose exec backend pnpm db:seed` untuk seed pertama kali). Fitur OTP Track A otomatis terhubung ke Mailpit (`http://localhost:8025`) bila `MAIL_DRIVER=smtp`, dan file upload tersimpan persisten di volume `pesona_kp_uploads`.
+- **Verifikasi:**
+  - `docker compose -f backend/docker-compose.yml up -d --build` → build & startup sukses (`32s`), `postgres` healthy, `prisma migrate deploy` sukses terhadap `postgres:5432`, NestJS PID 1 aktif dan memetakan seluruh 35 route (health + 34 route Track B).
+  - `docker exec pesona_kp_backend id` → `uid=1000(node) gid=1000(node)` (non-root).
+  - `docker exec pesona_kp_backend test -w /app/storage/uploads` → writable (`UPLOADS_WRITABLE=OK`).
+  - `docker compose exec -T backend pnpm db:seed` → lulus (`Seed Fase 0 selesai: Super Admin, 10 Facilities, 8 Destinations (DRAFT).`).
+  - Probe HTTP host → `/api/v1/health` (`200`, `database: "connected"`), `/api/docs` (`200`), `/api/v1/public/home` (`200`), `/api/v1/public/destinations` (`200`), `/api/v1/public/seo/sitemap` (`200`), `/api/v1/admin/facilities` tanpa token (`401`).
