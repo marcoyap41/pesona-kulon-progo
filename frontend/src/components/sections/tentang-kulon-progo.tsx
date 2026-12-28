@@ -60,7 +60,7 @@ export function TentangKulonProgo() {
               className="rounded-[20px] object-cover"
             />
           </div>
-          <div className="absolute top-[20.55%] left-[7.05%] h-[60.45%] w-[74.75%] overflow-hidden rounded-[20px] border border-neutral-100 blur-[1.25px]">
+          <div className="absolute top-[20.55%] left-[7.05%] h-[60.45%] w-[74.75%] overflow-hidden rounded-[20px] border border-neutral-100 blur-[0.25px]">
             <Image
               src={fotoWaduk}
               alt="Waduk di antara perbukitan hijau Kulon Progo"
