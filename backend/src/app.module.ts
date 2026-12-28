@@ -18,6 +18,11 @@ import { PrismaModule } from './prisma/prisma.module';
 // --- END TRACK A MODULES ---
 
 // --- TRACK B MODULES (Import di sini saat fitur Track B siap) ---
+import { DestinationsModule } from './modules/destinations/destinations.module';
+import { FacilitiesModule } from './modules/facilities/facilities.module';
+import { PublicModule } from './modules/public/public.module';
+import { TourPackagesModule } from './modules/tour-packages/tour-packages.module';
+import { TourismVillagesModule } from './modules/tourism-villages/tourism-villages.module';
 // --- END TRACK B MODULES ---
 
 @Module({
@@ -45,6 +50,11 @@ import { PrismaModule } from './prisma/prisma.module';
     AuditModule,
     // --- TRACK A MODULE IMPORTS ---
     // --- TRACK B MODULE IMPORTS ---
+    FacilitiesModule,
+    DestinationsModule,
+    TourPackagesModule,
+    TourismVillagesModule,
+    PublicModule,
   ],
   controllers: [HealthController],
   providers: [

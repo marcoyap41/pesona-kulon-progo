@@ -4,7 +4,7 @@ import { TentangKulonProgo } from "@/components/sections/tentang-kulon-progo";
 
 export default function Home() {
   return (
-    <main className="bg-background text-foreground">
+    <main data-navbar-hero className="bg-background text-foreground">
       <HeroSection />
       <TentangKulonProgo />
       <InformasiPraktis />
